@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+    <title>BUNYAN</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Auth -->
+<section id="authScreen" class="auth" hidden>
+    <div class="auth-box">
+        <div class="logo">BUNYAN</div>
+        <div class="logo-subtitle">INTELLIGENT CONSTRUCTION</div>
+        <div class="tabs">
+            <button type="button" class="tab active" data-tab="login">تسجيل الدخول</button>
+            <button type="button" class="tab" data-tab="register">حساب جديد</button>
+        </div>
+
+        <form id="loginForm">
+            <label for="loginEmail">البريد الإلكتروني</label>
+            <input type="email" id="loginEmail" required>
+            <label for="loginPass">كلمة المرور</label>
+            <input type="password" id="loginPass" required>
+            <button type="submit" class="primary-btn">دخول</button>
+        </form>
+
+        <form id="registerForm" hidden>
+            <label for="regRole">نوع الحساب</label>
+            <select id="regRole">
+                <option value="engineer">مهندس</option>
+                <option value="client">عميل (صاحب أرض / مشروع)</option>
+                <option value="supplier">شركة توريد مواد (لديها اتفاقية)</option>
+            </select>
+            <label for="regName">الاسم الكامل</label>
+            <input type="text" id="regName" required>
+            <label for="regPhone">رقم الهاتف</label>
+            <input type="tel" id="regPhone" placeholder="07XXXXXXXXX" required>
+            <div id="regAgreementWrap" hidden>
+                <label for="regAgreement">رقم الاتفاقية مع المنصة</label>
+                <input type="text" id="regAgreement">
+            </div>
+            <label for="regEmail">البريد الإلكتروني</label>
+            <input type="email" id="regEmail" required>
+            <label for="regPass">كلمة المرور (6 أحرف على الأقل)</label>
+            <input type="password" id="regPass" minlength="6" required>
+            <button type="submit" class="primary-btn">إنشاء الحساب</button>
+        </form>
+
+        <p id="authError" class="form-error"></p>
+    </div>
+</section>
+
+<div class="layout" id="appLayout" hidden>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="logo">BUNYAN</div>
+        <div class="logo-subtitle">INTELLIGENT CONSTRUCTION</div>
+
+        <div class="menu-title">القائمة الرئيسية</div>
+        <nav class="menu">
+            <a href="#" class="active" data-page="dashboard" data-role="client engineer">⌂ الرئيسية</a>
+            <a href="#" data-page="projects" data-role="client">▦ المشاريع</a>
+            <a href="#" data-page="expenses" data-role="client engineer">◈ التكاليف</a>
+            <a href="#" data-page="materials" data-role="client engineer">▤ المواد والكميات</a>
+            <a href="#" data-page="stages" data-role="client engineer">◷ مراحل التنفيذ</a>
+            <a href="#" data-page="reports" data-role="client engineer">▣ تقارير الموقع</a>
+            <a href="#" data-page="engineers" data-role="client">◉ المهندسون</a>
+            <a href="#" data-page="clientProfile" data-role="client">☰ بياناتي</a>
+            <a href="#" data-page="profile" data-role="engineer">☰ سيرتي الذاتية (CV)</a>
+            <a href="#" data-page="map" data-role="client engineer">⌖ الخريطة والتجاوزات</a>
+            <a href="#" data-page="plans" data-role="client engineer">⌂ الخرائط والتصميم الواقعي</a>
+            <a href="#" data-page="catalog" data-role="supplier">▤ موادي وأسعاري</a>
+            <a href="#" data-page="orders" data-role="supplier">◈ طلبات التجهيز</a>
+        </nav>
+
+        <div class="menu-title">الإعدادات</div>
+        <nav class="menu">
+            <a href="#" data-page="settings">⚙ الإعدادات</a>
+            <a href="#" data-page="about">ⓘ حول بُنيان</a>
+        </nav>
+        <button type="button" class="ghost-btn logout-btn" id="logoutBtn">تسجيل الخروج</button>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+
+        <!-- Dashboard Page -->
+        <div id="dashboardPage" class="page-content">
+
+            <header class="topbar">
+                <div class="welcome">
+                    <h1>لوحة التحكم</h1>
+                    <p>مرحباً بك في منصة بُنيان لإدارة مشاريعك الإنشائية.</p>
+                </div>
+                <div class="profile" id="userBadge"></div>
+            </header>
+
+            <section class="hero">
+                <div>
+                    <h2>أهلاً بك في BUNYAN</h2>
+                    <p>
+                        منصتك الذكية لإدارة المشاريع الإنشائية،
+                        ومتابعة التكاليف والمواد ومراحل التنفيذ
+                        من مكان واحد.
+                    </p>
+                    <button class="primary-btn add-project-btn" data-role="client">+ إنشاء مشروع جديد</button>
+                </div>
+                <div class="hero-icon">⌂</div>
+            </section>
+
+            <h2 class="section-title">نظرة عامة</h2>
+
+            <section class="stats">
+                <div class="stat-card">
+                    <div class="stat-icon">🏗️</div>
+                    <span>إجمالي المشاريع</span>
+                    <h3 id="projectCount">0</h3>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">💰</div>
+                    <span>إجمالي المصروفات</span>
+                    <h3>0 د.ع</h3>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">📦</div>
+                    <span>المواد المسجلة</span>
+                    <h3>0</h3>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">📋</div>
+                    <span>تقارير الموقع</span>
+                    <h3>0</h3>
+                </div>
+            </section>
+
+            <h2 class="section-title">مشاريعي</h2>
+
+            <section class="projects" id="projectsList">
+                <div class="empty">
+                    لا توجد مشاريع حالياً.
+                    ابدأ بإنشاء مشروعك الأول في بُنيان.
+                </div>
+            </section>
+
+            <footer>BUNYAN © 2026 - جميع الحقوق محفوظة</footer>
+        </div>
+
+        <!-- Projects Page -->
+        <section id="projectsPage" class="page-content" hidden>
+            <h1>إدارة المشاريع</h1>
+            <p>إدارة ومتابعة جميع مشاريعك الإنشائية.</p>
+            <button class="primary-btn add-project-btn" data-role="client">+ إنشاء مشروع جديد</button>
+        </section>
+
+        <!-- Expenses Page -->
+        <section id="expensesPage" class="page-content" hidden>
+            <h1>إدارة التكاليف والميزانية</h1>
+            <p>متابعة ميزانية العميل والمصروفات الفعلية لكل مشروع.</p>
+
+            <div class="expense-panel">
+                <label for="expenseProject">اختر المشروع</label>
+                <select id="expenseProject">
+                    <option value="">اختر مشروعاً</option>
+                </select>
+            </div>
+
+            <div class="stats expense-stats">
+                <div class="stat-card">
+                    <span>الميزانية الكلية</span>
+                    <h3 id="totalBudget">0 د.ع</h3>
+                </div>
+                <div class="stat-card">
+                    <span>إجمالي المصروفات</span>
+                    <h3 id="totalExpenses">0 د.ع</h3>
+                </div>
+                <div class="stat-card">
+                    <span>المبلغ المتبقي</span>
+                    <h3 id="remainingBudget">0 د.ع</h3>
+                </div>
+                <div class="stat-card">
+                    <span>استهلاك الميزانية</span>
+                    <h3 id="budgetPercentage">0%</h3>
+                </div>
+            </div>
+
+            <div class="expense-panel">
+                <h3>استهلاك ميزانية العميل</h3>
+                <div class="progress-info">
+                    <span>المصروف من الميزانية</span>
+                    <span id="budgetProgressText">0%</span>
+                </div>
+                <div class="progress budget-progress">
+                    <div id="budgetProgressBar"></div>
+                </div>
+                <p id="budgetAlert"></p>
+            </div>
+
+            <div class="expense-panel">
+                <h3>إضافة مصروف جديد</h3>
+                <form id="expenseForm">
+                    <label for="expenseName">اسم المصروف</label>
+                    <input type="text" id="expenseName" placeholder="مثلاً: شراء الحديد" required>
+
+                    <label for="expenseAmount">المبلغ بالدينار العراقي</label>
+                    <input type="number" id="expenseAmount" placeholder="أدخل المبلغ" min="1" step="1" required>
+
+                    <label for="expenseDate">تاريخ المصروف</label>
+                    <input type="date" id="expenseDate" required>
+
+                    <button type="submit" class="primary-btn">+ تسجيل المصروف</button>
+                </form>
+            </div>
+
+            <div class="expense-panel">
+                <h3>سجل المصروفات</h3>
+                <div class="table-wrapper">
+                    <table class="expense-table">
+                        <thead>
+                            <tr>
+                                <th>اسم المصروف</th>
+                                <th>المبلغ</th>
+                                <th>التاريخ</th>
+                                <th>الإجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody id="expensesList">
+                            <tr><td colspan="4">لا توجد مصروفات حالياً</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Materials Page -->
+        <section id="materialsPage" class="page-content" hidden>
+            <h1>إدارة المواد والكميات</h1>
+            <p>حدد احتياجات مشروعك واحسب تكلفتها التقديرية.</p>
+
+            <div class="material-panel">
+                <label for="materialProject">اختر المشروع</label>
+                <select id="materialProject">
+                    <option value="">اختر المشروع</option>
+                </select>
+            </div>
+
+            <div class="stats">
+                <div class="stat-card">
+                    <span>عدد المواد المختارة</span>
+                    <h3 id="materialCount">0</h3>
+                </div>
+                <div class="stat-card">
+                    <span>إجمالي الكميات</span>
+                    <h3 id="materialQuantity">0</h3>
+                </div>
+                <div class="stat-card">
+                    <span>التكلفة التقديرية</span>
+                    <h3 id="materialTotal">0 د.ع</h3>
+                </div>
+            </div>
+
+            <div class="material-panel">
+                <h3>إضافة مادة للمشروع</h3>
+                <form id="materialForm">
+                    <label for="materialSupplier">الشركة المجهّزة (شركات لها اتفاقية)</label>
+                    <select id="materialSupplier"><option value="">بدون شركة (إدخال يدوي)</option></select>
+
+                    <label for="materialName">اختر المادة</label>
+                    <select id="materialName" required>
+                        <option value="">اختر المادة</option>
+                    </select>
+
+                    <label for="materialUnit">وحدة القياس</label>
+                    <input type="text" id="materialUnit" readonly placeholder="تظهر تلقائياً">
+
+                    <label for="materialQty">الكمية المطلوبة</label>
+                    <input type="number" id="materialQty" min="0.01" step="any" placeholder="أدخل الكمية" required>
+
+                    <label for="materialPrice">سعر الوحدة بالدينار العراقي</label>
+                    <input type="number" id="materialPrice" min="1" step="1" placeholder="أدخل سعر الوحدة" required>
+
+                    <div class="material-calculation">
+                        <span>المبلغ الإجمالي للمادة:</span>
+                        <strong id="singleMaterialTotal">0 د.ع</strong>
+                    </div>
+
+                    <button type="submit" class="primary-btn">+ إضافة المادة للمشروع</button>
+                </form>
+            </div>
+
+            <div class="material-panel">
+                <h3>المواد المطلوبة للمشروع</h3>
+                <div class="table-wrapper">
+                    <table class="expense-table">
+                        <thead>
+                            <tr>
+                                <th>المادة</th>
+                                <th>الكمية</th>
+                                <th>الوحدة</th>
+                                <th>سعر الوحدة</th>
+                                <th>الإجمالي</th>
+                                <th>الشركة</th>
+                                <th>الحالة</th>
+                                <th>الإجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody id="materialsList">
+                            <tr><td colspan="8">لا توجد مواد مسجلة حالياً.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Engineers Page (client) -->
+        <section id="engineersPage" class="page-content" hidden>
+            <h1>المهندسون</h1>
+            <p>تصفّح السير الذاتية واختر المهندس الذي تسلّمه مشروعك.</p>
+            <div class="material-panel">
+                <label for="engineerSearch">بحث</label>
+                <input type="search" id="engineerSearch" placeholder="الاسم أو التخصص أو المدينة">
+            </div>
+            <div class="projects" id="engineersList"></div>
+        </section>
+
+        <!-- Profile / CV Page (engineer) -->
+        <section id="profilePage" class="page-content" hidden>
+            <h1>سيرتي الذاتية (CV)</h1>
+            <p>هذه المعلومات يراها العملاء عند تصفّح المهندسين.</p>
+            <div class="material-panel">
+                <form id="cvForm">
+                    <label for="cvTitle">التخصص</label>
+                    <input type="text" id="cvTitle" placeholder="مثلاً: مهندس مدني - إشراف وتنفيذ">
+                    <label for="cvCity">المدينة</label>
+                    <input type="text" id="cvCity" placeholder="مثلاً: الكوت">
+                    <label for="cvYears">سنوات الخبرة</label>
+                    <input type="number" id="cvYears" min="0" step="1">
+                    <label for="cvPhone">رقم التواصل</label>
+                    <input type="tel" id="cvPhone">
+                    <label for="cvBio">نبذة عني</label>
+                    <textarea id="cvBio" rows="4" placeholder="عرّف العميل بنفسك وبأسلوب عملك"></textarea>
+                    <label for="cvSkills">المهارات (افصل بينها بفاصلة)</label>
+                    <input type="text" id="cvSkills" placeholder="تصميم، إشراف، كميات، AutoCAD">
+                    <label for="cvWorks">أعمالي السابقة (كل عمل في سطر)</label>
+                    <textarea id="cvWorks" rows="5" placeholder="دار سكنية 200 م² - الكوت - 2024"></textarea>
+                    <button type="submit" class="primary-btn">حفظ السيرة الذاتية</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Stages Page -->
+        <section id="stagesPage" class="page-content" hidden>
+            <h1>مراحل التنفيذ ونسبة الإكتمال</h1>
+            <p>المهندس يحدّث نسبة كل مرحلة، والعميل يتابع نسبة اكتمال المشروع.</p>
+            <div class="material-panel">
+                <label for="stageProject">اختر المشروع</label>
+                <select id="stageProject"><option value="">اختر مشروعاً</option></select>
+            </div>
+            <div class="material-panel">
+                <div class="progress-info"><strong>نسبة اكتمال المشروع</strong><strong id="stageCompletion">0%</strong></div>
+                <div class="progress done"><div id="stageBar"></div></div>
+            </div>
+            <div class="material-panel" id="stagesList"></div>
+        </section>
+
+        <!-- Plans & 3D Page -->
+        <section id="plansPage" class="page-content" hidden>
+            <h1>الخرائط والتصميم الواقعي</h1>
+            <p>اختر خريطة البناء المناسبة لمشروعك، وبعد اعتمادها شاهد التصميم الواقعي بواجهاته وأجب عن أسئلة التخصيص.</p>
+            <div class="material-panel">
+                <label for="planProject">اختر المشروع</label>
+                <select id="planProject"><option value="">اختر مشروعاً</option></select>
+                <p id="planNote" class="hint"></p>
+            </div>
+            <div class="projects" id="plansList"></div>
+            <div class="material-panel" id="boqPanel" hidden>
+                <h3>الكميات التقديرية للخريطة المعتمدة</h3>
+                <p class="hint">أرقام تقريبية حسب مساحة البناء، ويراجعها المهندس قبل الشراء.</p>
+                <div class="table-wrapper">
+                    <table class="expense-table">
+                        <thead><tr><th>المادة</th><th>الكمية</th><th>الوحدة</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead>
+                        <tbody id="boqList"></tbody>
+                    </table>
+                </div>
+                <p id="boqTotal"></p>
+                <button type="button" class="primary-btn" id="boqImport">+ إضافة الكميات إلى مواد المشروع</button>
+            </div>
+        </section>
+
+        <!-- Client Profile Page -->
+        <section id="clientProfilePage" class="page-content" hidden>
+            <h1>بياناتي</h1>
+            <p>هذه البيانات يراها المهندس المسؤول عن مشروعك فقط.</p>
+            <div class="material-panel">
+                <form id="clientForm">
+                    <label for="cName">الاسم الكامل</label>
+                    <input type="text" id="cName" required>
+                    <label for="cPhone">رقم الهاتف</label>
+                    <input type="tel" id="cPhone" placeholder="07XXXXXXXXX" required>
+                    <label for="cPhone2">رقم هاتف آخر (اختياري)</label>
+                    <input type="tel" id="cPhone2">
+                    <label for="cGov">المحافظة</label>
+                    <select id="cGov" required></select>
+                    <label for="cArea">القضاء / المنطقة التي تريد البناء فيها</label>
+                    <input type="text" id="cArea" placeholder="مثلاً: الحي، الزبيدية" required>
+                    <label for="cAddr">العنوان التفصيلي (الحي، أقرب نقطة دالة)</label>
+                    <textarea id="cAddr" rows="3"></textarea>
+                    <button type="submit" class="primary-btn">حفظ بياناتي</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Map Page -->
+        <section id="mapPage" class="page-content" hidden>
+            <h1>الخريطة والتحقق من التجاوز</h1>
+            <p>حدّد حدود الأرض ومخطط البناء، وتحقق من الالتزام بالارتدادات ونسبة البناء المسموحة.</p>
+            <div class="material-panel">
+                <label for="mapProject">اختر المشروع</label>
+                <select id="mapProject"><option value="">اختر مشروعاً</option></select>
+                <div data-role="engineer">
+                    <label for="mapSetback">الارتداد المسموح عن حدود الأرض (متر)</label>
+                    <input type="number" id="mapSetback" min="0" step="0.5">
+                    <label for="mapRatio">نسبة البناء القصوى من مساحة الأرض (%)</label>
+                    <input type="number" id="mapRatio" min="1" max="100">
+                    <div class="btn-row">
+                        <button type="button" class="ghost-btn" data-draw="land">1) رسم حدود الأرض</button>
+                        <button type="button" class="ghost-btn" data-draw="building">2) رسم مخطط البناء</button>
+                        <button type="button" class="primary-btn" id="finishDraw">إنهاء الرسم</button>
+                        <button type="button" class="delete-btn" id="clearGeo">مسح الرسم</button>
+                    </div>
+                    <p class="hint">اضغط على الخريطة لوضع نقاط الشكل، ثم اضغط «إنهاء الرسم». أدخل الارتداد والنسبة حسب ضوابط البلدية.</p>
+                </div>
+            </div>
+            <div id="map"></div>
+            <div class="material-panel">
+                <h3>نتيجة الفحص</h3>
+                <div id="mapResult">اختر مشروعاً.</div>
+            </div>
+        </section>
+
+        <!-- Supplier: Catalog -->
+        <section id="catalogPage" class="page-content" hidden>
+            <h1>موادي وأسعاري</h1>
+            <p>المواد التي تجهّزها شركتك. تظهر للمهندسين والعملاء عند اختيار المواد.</p>
+            <div class="material-panel">
+                <form id="catalogForm">
+                    <label for="catName">اسم المادة</label>
+                    <input type="text" id="catName" required>
+                    <label for="catUnit">وحدة القياس</label>
+                    <input type="text" id="catUnit" placeholder="طن، كيس، م³" required>
+                    <label for="catPrice">سعر الوحدة (د.ع)</label>
+                    <input type="number" id="catPrice" min="1" step="1" required>
+                    <button type="submit" class="primary-btn">+ إضافة للقائمة</button>
+                </form>
+            </div>
+            <div class="material-panel">
+                <div class="table-wrapper">
+                    <table class="expense-table">
+                        <thead><tr><th>المادة</th><th>الوحدة</th><th>السعر</th><th>حذف</th></tr></thead>
+                        <tbody id="catalogList"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Supplier: Orders -->
+        <section id="ordersPage" class="page-content" hidden>
+            <h1>طلبات التجهيز</h1>
+            <p>طلبات المواد الواردة إلى شركتك من المشاريع.</p>
+            <div class="material-panel">
+                <div class="table-wrapper">
+                    <table class="expense-table">
+                        <thead><tr><th>المشروع</th><th>النوع</th><th>المادة</th><th>الكمية</th><th>القيمة</th><th>الحالة</th><th>الإجراء</th></tr></thead>
+                        <tbody id="ordersList"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Reports Page -->
+        <section id="reportsPage" class="page-content" hidden>
+            <h1>تقارير الموقع</h1>
+            <p>متابعة تقارير العمل اليومية.</p>
+            <div class="material-panel">
+                <label for="reportProject">اختر المشروع</label>
+                <select id="reportProject"><option value="">اختر مشروعاً</option></select>
+            </div>
+            <div class="material-panel" data-role="engineer">
+                <h3>إضافة تقرير يومي</h3>
+                <form id="reportForm">
+                    <label for="reportDate">التاريخ</label>
+                    <input type="date" id="reportDate" required>
+                    <label for="reportWorkers">عدد العمال في الموقع</label>
+                    <input type="number" id="reportWorkers" min="0" step="1" required>
+                    <label for="reportNote">ما تم إنجازه / ملاحظات</label>
+                    <textarea id="reportNote" rows="3" required></textarea>
+                    <button type="submit" class="primary-btn">+ حفظ التقرير</button>
+                </form>
+            </div>
+            <div class="projects" id="reportsList"></div>
+        </section>
+
+        <!-- Settings Page -->
+        <section id="settingsPage" class="page-content" hidden>
+            <h1>الإعدادات</h1>
+            <p>إعدادات حساب ومنصة بُنيان.</p>
+        </section>
+
+        <!-- About Page -->
+        <section id="aboutPage" class="page-content" hidden>
+            <h1>حول بُنيان</h1>
+            <p>BUNYAN - Intelligent Construction Management.</p>
+            <p>منصة تقنية لإدارة المشاريع الإنشائية.</p>
+        </section>
+
+    </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Turf.js/6.5.0/turf.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
